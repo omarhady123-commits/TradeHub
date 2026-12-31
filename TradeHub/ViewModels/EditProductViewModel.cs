@@ -5,6 +5,7 @@ namespace TradeHub.ViewModels
 {
     public class EditProductViewModel
     {
+        public int Id { get; set; }
         [Required(ErrorMessage = "Name is required")]
         [MaxLength(50, ErrorMessage = "Name cannot be longer than 50 characters")]
         [MinLength(2, ErrorMessage = "Name must be at least 2 characters long")]
@@ -26,6 +27,11 @@ namespace TradeHub.ViewModels
         public ProductCondition Condition { get; set; }
         [Required]
         public List<IFormFile> Images { get; set; } = new();
+        public List<ExistingImageViewModel> ExistingImages { get; set; } = new List<ExistingImageViewModel>();
+        public List<int> RemoveImageIds { get; set; } = new List<int>();
+        public int? MainImageId { get; set; }
+        public List<IFormFile> NewImages { get; set; } = new List<IFormFile>();
+
         [Required]
         public bool IsAvailable { get; set; }
     }

@@ -2,6 +2,7 @@
 using TradeHub.Data;
 using TradeHub.Models;
 using TradeHub.Repositories.Interfaces;
+using TradeHub.ViewModels;
 
 namespace TradeHub.Repositories.Implementations
 {

@@ -3,6 +3,6 @@
     public interface IImageStoreService
     {
         Task<string> SaveAsync(IFormFile file, string folde);
-        void Delete(string url);
+        Task Delete(string url);
     }
 }

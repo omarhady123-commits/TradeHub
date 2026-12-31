@@ -8,8 +8,9 @@ namespace TradeHub.Services.Interfaces
         Task<int> AddAsync(string UserId, AddProductViewModel VM);
         Task DeleteAsync(int Id);
         Task<List<Product>> GetAllProducts(string UserId);
-        Task Edit(int Id, EditProductViewModel VM);
+        Task Edit(string UserId, EditProductViewModel VM);
         Task<Product> GetProductByIdAsync(int id);
+        Task<EditProductViewModel> GetForEditAsync(string userId, int Id);
 
     }
 }

@@ -14,7 +14,7 @@ namespace TradeHub.Services.Implementations
             _env = env;
         }
 
-        public void Delete(string url)
+        public async Task Delete(string url)
         {
             /*
             var webRoot = @"C:\TradeHub\wwwroot";               

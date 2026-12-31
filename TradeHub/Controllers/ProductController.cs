@@ -56,12 +56,12 @@ namespace TradeHub.Controllers
             return View(Products);
         }
 
-        [HttpPost,Authorize(Roles = "Business")]
+        [HttpGet,Authorize(Roles = "Business")]
         public async Task<IActionResult> Edit(int Id)
         {
             try
             {
-                var product = await _productService.GetProductByIdAsync(Id);
+                var product = await _productService.GetForEditAsync(UserId, Id);
                 return View(product);
 
             }
@@ -71,10 +71,39 @@ namespace TradeHub.Controllers
             }
         }
 
-        [HttpGet, Authorize(Roles = "Business")]
-        public async Task<IActionResult> Edit(EditProductViewModel VM)
+        [HttpPost, Authorize(Roles = "Business")]
+        public async Task<IActionResult> SaveEdit(EditProductViewModel VM)
         {
+            if (!ModelState.IsValid)
+            {
+                return View(VM);
+            }
+            try
+            {
+                await _productService.Edit(UserId, VM);
+                TempData["Success"] = "Product updated.";
+                return RedirectToAction(nameof(MyProducts));
+            }
+            catch (Exception ex) when (ex is BusinessRuleException or NotFoundException)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return View(VM);
+            }
+        }
 
+        [HttpGet, Authorize(Roles = "Business")]
+        public async Task<IActionResult> Remove(int id)
+        {
+            try
+            {
+                await _productService.DeleteAsync(id);
+                return RedirectToAction(nameof(MyProducts));
+            }
+            catch (Exception ex) when (ex is BusinessRuleException or NotFoundException)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return RedirectToAction(nameof(MyProducts));
+            }
         }
     }
 }

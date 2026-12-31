@@ -39,9 +39,9 @@ namespace TradeHub.Services.Implementations
                 throw new BusinessRuleException("Unit price and ShowInStore must be provided together.");
             }
 
-            if(VM.Images.Count > 5)
+            if(VM.Images.Count > 10)
             {
-                throw new BusinessRuleException("You can upload a maximum of 5 images.");
+                throw new BusinessRuleException("A product can have at most 10 images.");
             }
 
             if (VM.ShowInStore && (VM.UnitPrice is null || VM.UnitPrice <= 0))
@@ -80,7 +80,7 @@ namespace TradeHub.Services.Implementations
                 {
                     _imageStoreService.Delete(url);
                 }
-                throw;
+                throw new BusinessRuleException("The images have not been inserted");
             }
 
             return product.Id;
@@ -96,9 +96,11 @@ namespace TradeHub.Services.Implementations
             await _productRepository.DeleteAsync(Id);
         }
 
-        public async Task Edit(int Id,EditProductViewModel VM)
+        
+
+        public async Task Edit(string UserId,EditProductViewModel VM)
         {
-            var product = await _productRepository.GetByIdAsync(Id);
+            var product = await _productRepository.GetByIdAsync(VM.Id);
             if(product == null)
             {
                 throw new NotFoundException("Product not Fiund");
@@ -109,15 +111,21 @@ namespace TradeHub.Services.Implementations
                 throw new BusinessRuleException("A price greater than 0 is required to show the product in the store.");
             }
 
-
-
-            var EditedUrls = new List<string>();
-            try
+            if(product.SellerId != UserId)
             {
-                foreach(var file in VM.Images)
-                {
-                    EditedUrls.Add(await _imageStoreService.)
-                }
+                throw new BusinessRuleException("Not Found User");
+            }
+
+            var ToRemove = product.ProductImages.Where(i => VM.RemoveImageIds.Contains(i.Id))
+                .ToList();
+
+            var KeptCount = product.ProductImages.Count - ToRemove.Count;
+
+            var NewCount = VM.NewImages?.Count ?? 0;
+
+            if(NewCount +  KeptCount > 10)
+            {
+                throw new BusinessRuleException("A product can have at most 10 images.");
             }
 
             product.Condition = VM.Condition;
@@ -128,12 +136,84 @@ namespace TradeHub.Services.Implementations
             product.StockQuantity = VM.StockQuantity;
             product.IsAvailable = VM.IsAvailable;
             product.ShowInStore = VM.ShowInStore;
-            await _productRepository.UpdateAsync(product);
+
+            var NewUrls = new List<string>();
+            try
+            {
+                foreach(var file in VM.NewImages ?? new())
+                {
+                    NewUrls.Add(await _imageStoreService.SaveAsync(file, "Product"));
+                }
+
+                foreach(var img in ToRemove)
+                {
+                    product.ProductImages.Remove(img);
+                }
+
+                foreach(var Url in NewUrls)
+                {
+                    product.ProductImages.Add(new ProductImage { ImageUrl = Url });
+                }
+
+                var ordered = product.ProductImages.OrderByDescending(i=>i.Id == VM.MainImageId)
+                    .ThenBy(i=>i.DisplayOrder)
+                    .ToList();
+
+                for (int i = 0; i < ordered.Count; i++)
+                    ordered[i].DisplayOrder = i;
+
+                await _productRepository.UpdateAsync(product);
+
+
+            }
+            catch
+            {
+                foreach(var Url in NewUrls)
+                {
+                    await _imageStoreService.Delete(Url);
+                }
+                throw new BusinessRuleException("The images have not been inserted");
+            }
+
+            foreach(var img in ToRemove)
+            {
+                await _imageStoreService.Delete(img.ImageUrl!);
+            }
+
         }
 
         public Task<List<Product>> GetAllProducts(string UserId)
         {
             return _productRepository.GetAllAsync(UserId);
+        }
+
+        public async Task<EditProductViewModel> GetForEditAsync(string userId, int Id)
+        {
+            var product = await _productRepository.GetByIdAsync(Id);
+
+            if (product == null)
+            {
+                throw new NotFoundException("Product not Fiund");
+            }
+
+            if (product.SellerId != userId)
+                throw new NotFoundException("Product not found.");
+
+            var images = product.ProductImages.OrderBy(i => i.DisplayOrder).ToList();
+
+            return new EditProductViewModel
+            {
+                Id = product.Id,
+                Name = product.Name,
+                Description = product.Description,
+                UnitPrice = product.UnitPrice,
+                StockQuantity = product.StockQuantity,
+                CategoryId = product.CategoryId,
+                ShowInStore = product.ShowInStore,
+                ExistingImages = product.ProductImages.OrderBy(i => i.DisplayOrder)
+                                                    .Select(i => new ExistingImageViewModel { Id = i.Id,ImageUrl = i.ImageUrl!}).ToList(),
+                MainImageId = product.ProductImages.OrderBy(i => i.DisplayOrder).FirstOrDefault()?.Id
+            };
         }
 
         public Task<Product> GetProductByIdAsync(int id)
