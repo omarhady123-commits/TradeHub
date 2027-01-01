@@ -1,5 +1,126 @@
-﻿@*
-    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-*@
+﻿@model TradeHub.ViewModels.EditProductViewModel
+@using TradeHub.Models.Enums
 @{
+    ViewData["Title"] = "Edit Product";
+}
+<style>
+    .th-page { padding: 2rem 0 3rem; }
+    .th-eyebrow { font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #2563eb; margin-bottom: .35rem; }
+    .th-title { font-size: 1.9rem; font-weight: 700; color: #0f172a; margin: 0; }
+    .th-sub { color: #64748b; margin-top: .35rem; }
+    .th-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 1rem; padding: 1.75rem; box-shadow: 0 8px 24px rgba(15,23,42,.06); }
+    .th-label { font-weight: 600; color: #334155; font-size: .92rem; }
+    .th-help { font-size: .82rem; color: #64748b; }
+    .btn-accent { background:#2563eb; border-color:#2563eb; font-weight:600; padding:.65rem 1.25rem; border-radius:.55rem; }
+    .btn-accent:hover { background:#1d4ed8; border-color:#1d4ed8; }
+    .img-tile { border:1px solid #e5e7eb; border-radius:.75rem; overflow:hidden; background:#f8fafc; }
+    .img-tile img { width:100%; height:140px; object-fit:cover; display:block; }
+    .img-tile .img-meta { padding:.6rem .75rem; font-size:.85rem; }
+</style>
+
+<div class="th-page container">
+    <div class="d-flex justify-content-between align-items-start gap-3 mb-4 flex-wrap">
+        <div>
+            <p class="th-eyebrow">Inventory</p>
+            <h1 class="th-title">Edit product</h1>
+            <p class="th-sub mb-0">Update details, pricing, and images for this listing.</p>
+        </div>
+        <a asp-action="MyProducts" class="btn btn-outline-secondary align-self-center">Back to products</a>
+    </div>
+
+    <div class="th-card">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <form asp-action="SaveEdit" asp-controller="Product" method="post" enctype="multipart/form-data">
+            <input type="hidden" asp-for="Id" />
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Name" class="form-label th-label"></label>
+                    <input asp-for="Name" class="form-control" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="CategoryId" class="form-label th-label">Category</label>
+                    <input asp-for="CategoryId" class="form-control" type="number" min="1" />
+                    <span asp-validation-for="CategoryId" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Description" class="form-label th-label"></label>
+                    <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="UnitPrice" class="form-label th-label">Unit price</label>
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        <input asp-for="UnitPrice" class="form-control" type="number" step="0.01" min="0" />
+                    </div>
+                    <span asp-validation-for="UnitPrice" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="StockQuantity" class="form-label th-label">Stock quantity</label>
+                    <input asp-for="StockQuantity" class="form-control" type="number" min="0" />
+                    <span asp-validation-for="StockQuantity" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Condition" class="form-label th-label"></label>
+                    <select asp-for="Condition" asp-items="Html.GetEnumSelectList<ProductCondition>()" class="form-select"></select>
+                    <span asp-validation-for="Condition" class="text-danger"></span>
+                </div>
+
+                @if (Model.ExistingImages != null && Model.ExistingImages.Any())
+                {
+                    <div class="col-12">
+                        <label class="form-label th-label">Current images</label>
+                        <div class="row g-3">
+                            @foreach (var img in Model.ExistingImages)
+                            {
+                                <div class="col-6 col-md-3">
+                                    <div class="img-tile">
+                                        <img src="@img.ImageUrl" alt="Product image" />
+                                        <div class="img-meta">
+                                            <div class="form-check mb-1">
+                                                <input class="form-check-input" type="radio" name="MainImageId" value="@img.Id" @(Model.MainImageId == img.Id ? "checked" : "") id="main-@img.Id" />
+                                                <label class="form-check-label" for="main-@img.Id">Main</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="RemoveImageIds" value="@img.Id" id="rm-@img.Id" />
+                                                <label class="form-check-label text-danger" for="rm-@img.Id">Remove</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="th-help mt-2">Choose a main image or mark images to remove when you save.</div>
+                    </div>
+                }
+
+                <div class="col-12">
+                    <label asp-for="NewImages" class="form-label th-label">Add new images</label>
+                    <input asp-for="NewImages" class="form-control" type="file" multiple accept=".jpg,.jpeg,.png,.webp" />
+                    <div class="th-help mt-1">You can keep up to 10 images total per product.</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch mt-2">
+                        <input asp-for="IsAvailable" class="form-check-input" />
+                        <label asp-for="IsAvailable" class="form-check-label">Available for sale</label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch mt-2">
+                        <input asp-for="ShowInStore" class="form-check-input" />
+                        <label asp-for="ShowInStore" class="form-check-label">Show in store</label>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex gap-2 mt-4 pt-2 border-top">
+                <button type="submit" class="btn btn-primary btn-accent">Save changes</button>
+                <a asp-action="MyProducts" class="btn btn-light">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
 }

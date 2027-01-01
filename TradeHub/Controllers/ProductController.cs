@@ -49,11 +49,20 @@ namespace TradeHub.Controllers
             }
         }
 
-        [HttpGet,Authorize(Roles = "Business")]
+        [HttpGet, Authorize(Roles = "Business")]
         public async Task<IActionResult> MyProducts()
         {
-            var Products = await _productService.GetAllProducts(UserId);
-            return View(Products);
+            try
+            {
+                var Products = await _productService.GetAllProducts(UserId);
+                return View(Products);
+            }
+            catch (Exception ex) when (ex is NotFoundException)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return View();
+
+            }
         }
 
         [HttpGet,Authorize(Roles = "Business")]

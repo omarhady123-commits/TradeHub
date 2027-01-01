@@ -182,9 +182,14 @@ namespace TradeHub.Services.Implementations
 
         }
 
-        public Task<List<Product>> GetAllProducts(string UserId)
+        public async Task<List<Product>> GetAllProducts(string UserId)
         {
-            return _productRepository.GetAllAsync(UserId);
+            var products = await _productRepository.GetAllAsync(UserId);
+            if(products == null || !products.Any())
+            {
+                throw new NotFoundException("No products found for the given user.");
+            }
+            return products;
         }
 
         public async Task<EditProductViewModel> GetForEditAsync(string userId, int Id)
@@ -193,7 +198,7 @@ namespace TradeHub.Services.Implementations
 
             if (product == null)
             {
-                throw new NotFoundException("Product not Fiund");
+                throw new NotFoundException("Product not Found");
             }
 
             if (product.SellerId != userId)
